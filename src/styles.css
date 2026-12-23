@@ -1,106 +1,19 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
-  --hf-brand: #2d7a4f;
-  --hf-brand-hover: #22603d;
-  --hf-brand-soft: #e6f4ea;
-  --hf-accent-clay: #b86843;
-  --hf-canvas: #f5f7f4;
-  --hf-surface: #ffffff;
-  --hf-surface-muted: #edf2ec;
-  --hf-border: #d7e2d6;
-  --hf-text: #1b2821;
-  --hf-muted: #52665a;
-
-  --hf-overdue-bg: #fdeeee;
-  --hf-overdue-text: #8f2424;
-  --hf-overdue-border: #f3bcbc;
-
-  --hf-today-bg: #fef7e6;
-  --hf-today-text: #8a5600;
-  --hf-today-border: #f5d88f;
-
-  --hf-soon-bg: #eaf5ef;
-  --hf-soon-text: #1f643e;
-  --hf-soon-border: #b5ddc5;
-
-  --hf-water-bg: #e8f4fb;
-  --hf-water-text: #145e85;
-}
-
-.dark {
-  --hf-brand: #4eb877;
-  --hf-brand-hover: #64ca8b;
-  --hf-brand-soft: #1a3325;
-  --hf-accent-clay: #d98862;
-  --hf-canvas: #161c19;
-  --hf-surface: #1f2723;
-  --hf-surface-muted: #27322c;
-  --hf-border: #324038;
-  --hf-text: #e7f0ea;
-  --hf-muted: #98aea0;
-
-  --hf-overdue-bg: #3b1c1e;
-  --hf-overdue-text: #fca5a5;
-  --hf-overdue-border: #6b2b2f;
-
-  --hf-today-bg: #392c12;
-  --hf-today-text: #fcd34d;
-  --hf-today-border: #684d1a;
-
-  --hf-soon-bg: #173324;
-  --hf-soon-text: #86efac;
-  --hf-soon-border: #28573d;
-
-  --hf-water-bg: #142b3a;
-  --hf-water-text: #7dd3fc;
-}
-
-html,
-body,
-#root {
-  min-height: 100%;
+  color-scheme: light dark;
 }
 
 body {
   margin: 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: var(--hf-canvas);
-  color: var(--hf-text);
-  -webkit-font-smoothing: antialiased;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
-.hf-surface {
-  background-color: var(--hf-surface);
-  border-color: var(--hf-border);
-}
-
-.hf-surface-muted {
-  background-color: var(--hf-surface-muted);
-  border-color: var(--hf-border);
-}
-
-.hf-badge-overdue {
-  background-color: var(--hf-overdue-bg);
-  color: var(--hf-overdue-text);
-  border-color: var(--hf-overdue-border);
-}
-
-.hf-badge-today {
-  background-color: var(--hf-today-bg);
-  color: var(--hf-today-text);
-  border-color: var(--hf-today-border);
-}
-
-.hf-badge-soon {
-  background-color: var(--hf-soon-bg);
-  color: var(--hf-soon-text);
-  border-color: var(--hf-soon-border);
-}
-
-.hf-badge-water {
-  background-color: var(--hf-water-bg);
-  color: var(--hf-water-text);
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: #090d16;
+    color: #f1f5f9;
+  }
 }

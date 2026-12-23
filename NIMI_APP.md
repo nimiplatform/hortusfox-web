@@ -1,43 +1,22 @@
-# HortusFox — Houseplant & Garden Care Journal
+# HortusFox — Native REST API Companion
 
-HortusFox is a calm, local-first houseplant and garden care manager. Track watering and fertilizing schedules across rooms, log growth notes and photos, monitor plant health and pet toxicity warnings, organize seasonal care tasks, and follow cuttings through propagation until they are ready to pot.
+Connect Nimi Desktop directly to your self-hosted HortusFox PHP/MariaDB workspace (MIT; zero starter demo plants, zero localStorage mock gardens).
+
+## What You Can Do
+
+- **Secure API Key Custody**: Connect to your self-hosted HortusFox server URL with an API key encrypted at rest via OS Electron `safeStorage` (atomic `0600` writes, never plaintext). The Electron main-process proxy injects `token=...` exclusively inside `POST` form bodies (`application/x-www-form-urlencoded`) — never in URL query strings and never exposed to the renderer.
+- **Live Plant, Location, Care Log, Task & Inventory Management**: Browse real locations (`/api/locations/list`), browse/search/inspect/add plants (`/api/plants/list`, `/api/plants/search`, `/api/plants/get`, `/api/plants/add`, `/api/plants/update`), log real watering/care journal entries (`/api/plants/log/fetch`, `/api/plants/log/add`), manage care tasks (`/api/tasks/fetch`, `/api/tasks/add`, `/api/tasks/edit`), and inspect supplies (`/api/inventory/fetch`, `/api/inventory/amount/inc`, `/api/inventory/amount/dec`).
+- **Fail-Closed Destructive & Admin Guard**: Destructive removal routes (`/api/plants/remove`, `/api/plants/log/remove`, `/api/tasks/remove`, `/api/inventory/remove`, `/api/location/remove`, `/api/calendar/remove`) and admin/backup import routes (`/api/backup/import`, `/api/attribute/schema/*`) are blocked fail-closed in the Electron proxy (HTTP 403) unless explicitly unlocked AND confirmed per action.
+- **On-Demand AI Plant Care Advisor**: Invoke `botanist` (`text.generate`) through Nimi Runtime to diagnose leaf/pest symptoms and suggest watering routines grounded in your real HortusFox plant profiles and care logs.
 
 ## First Steps
 
-1. **Review My Plants right away** — HortusFox opens immediately offline with a starter collection (Monstera Deliciosa, Calathea Orbifolia, Peace Lily, Fiddle Leaf Fig, Golden Pothos, and Rosemary), including plants due for watering today. No account or sign-in is required to browse, filter, edit, or log care.
-2. **Log care in one click** — Click **Water**, **Fertilize**, or **Repot** on any plant card (or click **Water All Due** in the toolbar) to advance next-due dates automatically and record a timestamped entry in that plant's care timeline.
-3. **Open a Plant Detail & Growth Log** — Click any plant card to inspect its botanical name, light/humidity/soil preferences, watering interval, pet toxicity warning, health status, growth photo and note log, and full care history.
-4. **Plan your week in Care Calendar & Tasks** — Switch to **Care Calendar** to view overdue, due-today, and upcoming watering or fertilizing tasks alongside custom recurring reminders.
-5. **Organize Locations & Propagations** — Switch to **Locations & Propagation** to configure room microclimates (Living Room, Balcony, Study, Bedroom Sill), advance cuttings from rooting to ready-to-pot, promote rooted cuttings into My Plants in one click, or export/restore a JSON backup.
+1. Generate an API key in your self-hosted HortusFox Admin settings (for example `http://127.0.0.1:8080`).
+2. Enter your HortusFox Server URL and API key, click **Test Connection**, and click **Connect & Encrypt Key**.
+3. Browse plants by location, search your collection, log watering or care entries, manage tasks, or consult the AI Plant Care Advisor.
 
-## Optional AI Botanist & Plant Doctor (Nimi Runtime)
+## Data Handling & Limitations
 
-Open **AI Botanist** from the header or from any plant's detail panel whenever you want on-demand AI assistance routed through your connected Nimi PC using the `botanist` text-generation slot:
-
-- **Plant Doctor** — Diagnoses leaf, root, or pest symptoms grounded in the selected plant's species, room light, humidity, soil mix, and recent watering log, and lets you apply the suggested health status and log the diagnosis in one click.
-- **Seasonal Care Adjustments** — Reviews your collection for the chosen season (Spring, Summer, Autumn, or Winter) and proposes watering/fertilizing interval adjustments and follow-up care tasks you can apply individually.
-- **Plant Description Parser** — Turns a plain-English description of a new plant into a structured Plant Card draft ready to review and add to your collection in one click.
-
-If Nimi is disconnected or the `botanist` slot is not configured yet, clicking an AI action opens Nimi Center to guide setup while leaving all local plants, logs, tasks, and propagations untouched.
-
-## Cross-App Houseplant Integration
-
-When connected to Nimi Runtime, HortusFox passively registers the local partner service `io.github.nimiplatform.hortusfox.plants.v1` (**HortusFox · Houseplant Care**) so permitted Nimi Apps (such as daily planners or household dashboards) can read plants that are overdue or due for watering and fertilizing within a chosen window (`plants.list_due_care`). Access is governed by Nimi Home permissions, and HortusFox unregisters automatically whenever your session disconnects or is revoked.
-
-## Data & Privacy
-
-- All plants, care logs, uploaded growth photos, locations, tasks, and propagation entries are stored locally in your browser's `localStorage` on this device.
-- Export or restore a full JSON backup at any time from **Locations & Propagation → Local Backup & Restore**.
-- Only the plant care context, symptom notes, or plant description you explicitly submit inside **AI Botanist** is sent to your configured Nimi Runtime model.
-
-## Limitations
-
-- This local-first Nimi App runs entirely in the browser without a PHP server, MariaDB database, multi-user chat, or email/cron notification daemon.
-- Local weather APIs and server-side QR code printing from the self-hosted PHP edition are not included.
-- Uploaded growth photos are resized and stored in browser `localStorage`; very large photo libraries are subject to browser storage quotas.
-
-## Help & Upstream Project
-
-- HortusFox Nimi adaptation & issue tracker: https://github.com/nimiplatform/hortusfox-web/issues
-- Upstream HortusFox project (MIT): https://github.com/danielbrendel/hortusfox-web
-- Official HortusFox homepage: https://www.hortusfox.com/
+- All HortusFox requests are proxied through the Electron main process strictly to your configured server origin with SSRF protection and POST-body token injection.
+- Signing out or revoking your Nimi session immediately relocks destructive guards, clears stored credentials, and resets the account-scoped renderer.
+- Report issues at <https://github.com/nimiplatform/hortusfox-web/issues>.

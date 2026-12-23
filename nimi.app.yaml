@@ -2,52 +2,51 @@ schema_version: 2
 manifest_role: submitted-input
 profile: standalone
 app_id: io.github.nimiplatform.hortusfox
-public_slug: hortusfox
 carriers:
-  - managed-web
-  - web
+  - native
+surface_tone: auto
+access_mode: guest-preview
 locales:
   en:
     display_name: HortusFox
-    summary: Local-first houseplant and garden care calendar, watering schedule, growth journal, propagation tracker, on-demand AI Botanist & Plant Doctor, and cross-app care integration.
+    summary: Native HortusFox REST API companion with Electron safeStorage API key protection, live plants, locations, care logs, tasks, and inventory management, fail-closed removal guards, and AI Plant Care Advisor.
   zh:
-    display_name: HortusFox 绿植养护日志
-    summary: 本地优先的室内植物与园艺养护日历、浇水施肥计划、生长日记、扦插繁殖追踪，按需提供 AI 植物学家与病害诊断助手及跨应用养护集成。
-surface_tone: auto
-access_mode: guest-preview
-routing_mode: spa
+    display_name: HortusFox 绿植服务伴侣
+    summary: 原生桌面版 HortusFox REST API 伴侣，采用 Electron safeStorage 保护 API 密钥（仅通过 POST 表单注入），支持实时植物档案、房间位置、浇水养护日志、任务与物资清单管理及按需 AI 植物养护顾问。
 app_access:
   - runtime.consume
-  - integration.provide
 ai_slots:
   - slot_id: botanist
     capability_contract: text.generate
-    label: AI Botanist & Plant Doctor
-    description: Diagnoses leaf/pest symptoms from each plant's species and care log, recommends seasonal care adjustments, and parses plant descriptions into structured cards.
+    label: AI Plant Care Advisor
+    description: Reviews your real HortusFox plant profiles, care logs, and open tasks to diagnose leaf or pest symptoms and recommend watering and seasonal care routines without modifying server data.
     required: true
-remote_access:
-  mode: direct
 storage_policy:
-  kind: nimi-mediated-default
-build:
-  output_dir: dist/renderer
-  build_command: pnpm run build
-  test_command: pnpm run test:app
-  targets:
-    desktop-universal:
-      payload_path: dist/renderer
-      runtime_entry: payload/index.html
-      build_command: pnpm run build
-    web:
-      payload_path: dist-web
-      runtime_entry: payload/index.html
-      build_command: pnpm run build:web
+  kind: app-owned-os-storage
+  os_storage_disclosure:
+    - path_pattern: Electron userData within the Nimi host profile (hortusfox-companion/connection.json)
+      purpose: Stores your configured HortusFox server URL, label, and Electron safeStorage-encrypted API key (atomic 0600 writes, never plaintext; falls back to session-only memory when OS encryption is unavailable)
+      expected_size_band: Under 64 KiB
+    - path_pattern: Electron userData within the Nimi host profile (hortusfox-companion/proxy-allowlist.json)
+      purpose: Machine-local allowlist restricting the main-process HortusFox API proxy strictly to your configured server origin
+      expected_size_band: Under 64 KiB
 local_development:
   electron:
     renderer_origin: http://127.0.0.1:4449
-  web:
-    command: pnpm run dev:web
-    local_port: 4449
+    host_source_directory: src-electron
+build:
+  output_dir: dist/renderer
+  build_command: pnpm run build:electron:production
+  test_command: pnpm run test:app
+  targets:
+    windows-x86_64:
+      payload_path: dist-electron-package/hortusfox-nimi-shell-win32-x64
+      runtime_entry: payload/hortusfox-nimi-shell.exe
+      build_command: pnpm run build:electron:production
+    macos-aarch64:
+      payload_path: dist-electron-package/hortusfox-nimi-shell-darwin-arm64
+      runtime_entry: payload/hortusfox-nimi-shell.app/Contents/MacOS/hortusfox-nimi-shell
+      build_command: pnpm run build:electron:production
 safety_profile:
   intended_audience: general
   content_descriptors: []
@@ -64,9 +63,9 @@ safety_profile:
         export_visible_marking: not-applicable
         machine_readable_marking: absent
   data_practices:
-    publisher_direct_external_network: false
+    publisher_direct_external_network: true
     telemetry: []
-    third_party_account: none
+    third_party_account: required
     user_content_sharing: none
     commercial_features: []
     sensitive_data_categories: []
