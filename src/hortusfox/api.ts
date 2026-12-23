@@ -86,21 +86,51 @@ export async function listLocations(
   return Array.isArray(res.list) ? res.list : [];
 }
 
-export async function listPlants(
+async function listPlantsForLocation(
   proxyBaseUrl: string,
-  locationId?: number | null,
+  locationId: number,
   fetchImpl?: typeof fetch,
 ): Promise<HortusFoxPlant[]> {
   const res = await postHortusFox<{ code?: number; list?: HortusFoxPlant[] }>(
     proxyBaseUrl,
     '/api/plants/list',
     {
-      ...(locationId ? { location: locationId } : {}),
+      location: locationId,
       limit: 100,
     },
     { fetchImpl },
   );
   return Array.isArray(res.list) ? res.list : [];
+}
+
+async function listPlantsAcrossLocations(
+  proxyBaseUrl: string,
+  locations: readonly HortusFoxLocation[],
+  fetchImpl?: typeof fetch,
+): Promise<HortusFoxPlant[]> {
+  if (locations.length === 0) return [];
+  const batches = await Promise.all(
+    locations.map((loc) => listPlantsForLocation(proxyBaseUrl, loc.id, fetchImpl)),
+  );
+  const byId = new Map<number, HortusFoxPlant>();
+  for (const batch of batches) {
+    for (const plant of batch) {
+      byId.set(plant.id, plant);
+    }
+  }
+  return [...byId.values()];
+}
+
+export async function listPlants(
+  proxyBaseUrl: string,
+  locationId?: number | null,
+  fetchImpl?: typeof fetch,
+): Promise<HortusFoxPlant[]> {
+  if (typeof locationId === 'number' && Number.isFinite(locationId) && locationId > 0) {
+    return listPlantsForLocation(proxyBaseUrl, locationId, fetchImpl);
+  }
+  const locations = await listLocations(proxyBaseUrl, fetchImpl);
+  return listPlantsAcrossLocations(proxyBaseUrl, locations, fetchImpl);
 }
 
 export async function searchPlants(
@@ -110,12 +140,9 @@ export async function searchPlants(
 ): Promise<HortusFoxPlant[]> {
   const res = await postHortusFox<{
     code?: number;
-    data?: HortusFoxPlant[];
     list?: HortusFoxPlant[];
   }>(proxyBaseUrl, '/api/plants/search', { expression: expression.trim() }, { fetchImpl });
-  if (Array.isArray(res.data)) return res.data;
-  if (Array.isArray(res.list)) return res.list;
-  return [];
+  return Array.isArray(res.list) ? res.list : [];
 }
 
 export async function getPlantDetail(
@@ -216,7 +243,7 @@ export async function addTask(
   },
   fetchImpl?: typeof fetch,
 ): Promise<number> {
-  const res = await postHortusFox<{ code?: number; task?: number | string }>(
+  const res = await postHortusFox<{ code?: number; item?: number | string }>(
     proxyBaseUrl,
     '/api/tasks/add',
     {
@@ -227,7 +254,7 @@ export async function addTask(
     },
     { fetchImpl },
   );
-  return Number(res.task ?? 0);
+  return Number(res.item ?? 0);
 }
 
 export async function fetchInventory(
@@ -252,7 +279,7 @@ export async function adjustInventoryAmount(
   await postHortusFox(
     proxyBaseUrl,
     delta > 0 ? '/api/inventory/amount/inc' : '/api/inventory/amount/dec',
-    { id: itemId },
+    { item: itemId },
     { fetchImpl },
   );
 }
@@ -282,12 +309,15 @@ export async function fetchHortusFoxSnapshot(
   locationId?: number | null,
   fetchImpl?: typeof fetch,
 ): Promise<HortusFoxLiveSnapshot> {
-  const [locations, plants, tasks, inventory] = await Promise.all([
+  const [locations, tasks, inventory] = await Promise.all([
     listLocations(proxyBaseUrl, fetchImpl),
-    listPlants(proxyBaseUrl, locationId, fetchImpl),
     fetchTasks(proxyBaseUrl, false, fetchImpl),
     fetchInventory(proxyBaseUrl, fetchImpl),
   ]);
+  const plants =
+    typeof locationId === 'number' && Number.isFinite(locationId) && locationId > 0
+      ? await listPlantsForLocation(proxyBaseUrl, locationId, fetchImpl)
+      : await listPlantsAcrossLocations(proxyBaseUrl, locations, fetchImpl);
   return {
     locations,
     plants,

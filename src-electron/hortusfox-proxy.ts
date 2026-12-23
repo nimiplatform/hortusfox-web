@@ -1017,27 +1017,23 @@ export async function testHortusFoxConnection(input: {
   }
 
   const serverOrigin = new URL(serverUrl).origin;
-  const body = new URLSearchParams({ token: apiKey }).toString();
+  const body = new URLSearchParams({
+    token: apiKey,
+    only_active: '1',
+    include_plants: '1',
+  }).toString();
   const headers = {
     accept: 'application/json',
     'content-type': 'application/x-www-form-urlencoded; charset=utf-8',
   };
 
   try {
-    const [locRes, plantRes] = await Promise.all([
-      fetchImpl(`${serverUrl}/api/locations/list`, {
-        method: 'POST',
-        headers,
-        body,
-        redirect: 'manual',
-      }),
-      fetchImpl(`${serverUrl}/api/plants/list`, {
-        method: 'POST',
-        headers,
-        body: new URLSearchParams({ token: apiKey, limit: '20' }).toString(),
-        redirect: 'manual',
-      }),
-    ]);
+    const locRes = await fetchImpl(`${serverUrl}/api/locations/list`, {
+      method: 'POST',
+      headers,
+      body,
+      redirect: 'manual',
+    });
 
     if (locRes.status === 403 || locRes.status === 401) {
       return {
@@ -1049,7 +1045,7 @@ export async function testHortusFoxConnection(input: {
 
     const locPayload = (await locRes.json().catch(() => null)) as {
       code?: number;
-      list?: unknown[];
+      list?: Array<{ plant_count?: unknown }>;
       msg?: string;
     } | null;
 
@@ -1061,17 +1057,19 @@ export async function testHortusFoxConnection(input: {
       };
     }
 
-    const plantPayload = plantRes.ok
-      ? ((await plantRes.json().catch(() => null)) as { list?: unknown[] } | null)
-      : null;
+    const locations = Array.isArray(locPayload?.list) ? locPayload.list : [];
+    const plantCount = locations.reduce((sum, loc) => {
+      const count = typeof loc?.plant_count === 'number' ? loc.plant_count : Number(loc?.plant_count ?? 0);
+      return sum + (Number.isFinite(count) && count > 0 ? count : 0);
+    }, 0);
 
     return {
       ok: true,
       statusCode: locRes.status,
       serverUrl,
       serverOrigin,
-      locationCount: Array.isArray(locPayload?.list) ? locPayload.list.length : 0,
-      plantCount: Array.isArray(plantPayload?.list) ? plantPayload.list.length : 0,
+      locationCount: locations.length,
+      plantCount,
     };
   } catch (error) {
     return {

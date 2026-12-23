@@ -147,13 +147,24 @@ export async function startHortusFoxTestServer(
     const pathname = parsedUrl.pathname;
 
     if (pathname === '/api/locations/list') {
-      sendJson(res, 200, { code: 200, list: locations });
+      const includePlants = params.get('include_plants') === '1' || params.get('include_plants') === 'true';
+      const list = locations.map((loc) =>
+        includePlants
+          ? { ...loc, plant_count: plants.filter((p) => p.location === loc.id).length }
+          : loc,
+      );
+      sendJson(res, 200, { code: 200, list });
       return;
     }
 
     if (pathname === '/api/plants/list') {
-      const locationFilter = params.get('location') ? Number(params.get('location')) : null;
-      const list = locationFilter ? plants.filter((p) => p.location === locationFilter) : [...plants];
+      const rawLocation = params.get('location');
+      const locationFilter = rawLocation ? Number(rawLocation) : 0;
+      if (!Number.isSafeInteger(locationFilter) || locationFilter <= 0) {
+        sendJson(res, 200, { code: 500, msg: 'Invalid location ID: ' });
+        return;
+      }
+      const list = plants.filter((p) => p.location === locationFilter);
       sendJson(res, 200, { code: 200, list });
       return;
     }
@@ -165,7 +176,7 @@ export async function startHortusFoxTestServer(
           p.name.toLowerCase().includes(expr) ||
           (p.scientific_name ?? '').toLowerCase().includes(expr),
       );
-      sendJson(res, 200, { code: 200, data: matched });
+      sendJson(res, 200, { code: 200, list: matched });
       return;
     }
 
@@ -254,7 +265,7 @@ export async function startHortusFoxTestServer(
       const plant = params.get('plant') ? Number(params.get('plant')) : undefined;
       const id = nextTaskId++;
       tasks.push({ id, title, description, due_date, done: 0, plant });
-      sendJson(res, 200, { code: 200, task: id });
+      sendJson(res, 200, { code: 200, item: id });
       return;
     }
 
@@ -264,10 +275,11 @@ export async function startHortusFoxTestServer(
     }
 
     if (pathname === '/api/inventory/amount/inc' || pathname === '/api/inventory/amount/dec') {
-      const id = Number(params.get('id'));
+      const rawItem = params.get('item');
+      const id = rawItem ? Number(rawItem) : 0;
       const item = inventory.find((i) => i.id === id);
       if (!item) {
-        sendJson(res, 404, { code: 404, msg: 'Item not found' });
+        sendJson(res, 200, { code: 500, msg: 'Invalid item: ' });
         return;
       }
       item.amount = Math.max(0, item.amount + (pathname.endsWith('/inc') ? 1 : -1));
