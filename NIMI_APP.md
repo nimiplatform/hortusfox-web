@@ -19,4 +19,4 @@ Connect Nimi Desktop directly to your self-hosted HortusFox PHP/MariaDB workspac
 
 - All HortusFox requests are proxied through the Electron main process strictly to your configured server origin with SSRF protection and POST-body token injection.
 - Signing out or revoking your Nimi session immediately relocks destructive guards, clears stored credentials, and resets the account-scoped renderer.
-- Report issues at <https://github.com/nimiplatform/hortusfox-web/issues>.
+- Report issues at [Nimi Issues](https://github.com/nimiplatform/nimi/issues).
